@@ -36,8 +36,8 @@
 		-Server
 	}
 
-	# serve from the 'dist' folder (Vite builds into the 'dist' folder)
-	root * {{.DIST_DIR}}
+	# serve the built site, copied to /srv by the Dockerfile
+	root * /srv
 
 	# Compression with more formats
 	encode {

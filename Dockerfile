@@ -14,4 +14,3 @@ FROM caddy:2-alpine
 
 COPY --from=build /app/dist/ /srv/
 COPY Caddyfile /etc/caddy/Caddyfile
-RUN sed -i 's|{{\.DIST_DIR}}|/srv|' /etc/caddy/Caddyfile
