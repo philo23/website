@@ -24,6 +24,7 @@
 	}
 
 	handle /health {
+		header Cache-Control "no-store"
 		respond 200
 	}
 
@@ -33,13 +34,6 @@
 		X-Content-Type-Options "nosniff"
 		# Remove Server header
 		-Server
-		# Add basic caching
-		Cache-Control "public, max-age=0, must-revalidate"
-	}
-
-	# Cache Astro built assets for longer
-	header /_astro/* {
-		Cache-Control "public, max-age=31536000, immutable"
 	}
 
 	# serve from the 'dist' folder (Vite builds into the 'dist' folder)
@@ -69,8 +63,22 @@
 		}
 	}
 
-	# Handle static files
+	# Astro's built assets have content-hashed filenames, so cache them forever
+	handle /_astro/* {
+		header Cache-Control "public, max-age=31536000, immutable"
+
+		file_server
+	}
+
+	# Handle pages and other static files
 	handle {
+		# Browsers always revalidate (cheap 304s)
+		header Cache-Control "public, max-age=0, must-revalidate"
+		# Cloudflare's edge keeps pages for 5 minutes, refreshes them in the
+		# background, and serves a cached copy for up to a day if the origin is
+		# unreachable. Cloudflare strips this header before it reaches browsers.
+		header Cloudflare-CDN-Cache-Control "public, max-age=300, stale-while-revalidate=86400, stale-if-error=86400"
+
 		try_files {path} {path}.html {path}/index.html =404
 
 		file_server {
@@ -80,6 +88,14 @@
 	}
 
 	handle_errors {
+		# Replace any caching headers from the original handler so errors (e.g. a
+		# missing /_astro/ file mid-deploy) aren't cached by browsers or Cloudflare
+		header Cache-Control "no-cache"
+		header -Cloudflare-CDN-Cache-Control
+		# The top-level security headers don't apply to error responses
+		header X-Content-Type-Options "nosniff"
+		header -Server
+
 		@notfound expression `{err.status_code} == 404`
 		rewrite @notfound /404.html
 
