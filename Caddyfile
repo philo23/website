@@ -9,11 +9,15 @@
 	}
 
 	servers {
-		trusted_proxies static private_ranges 100.0.0.0/8 # trust railway's proxy
+		# Traffic arrives via Cloudflare Tunnel -> cloudflared -> Traefik on the
+		# private dokploy overlay network, so the direct peer is always private.
+		trusted_proxies static private_ranges
+		# Cloudflare sets the real visitor IP here; Traefik passes it through untouched.
+		client_ip_headers Cf-Connecting-Ip X-Forwarded-For
 	}
 }
 
-# site block, listens on the $PORT environment variable, automatically assigned by railway
+# site block, listens on the $PORT environment variable
 :{$PORT:80} {
 	log {
 		format json
